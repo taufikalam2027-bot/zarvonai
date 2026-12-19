@@ -13,6 +13,15 @@ A premium, private creative workspace and the early foundation of an independent
 - A class-balanced holdout split provides a validation estimate separate from training accuracy.
 - Trained model weights can be exported as JSON and are restored from the same browser's local storage.
 
+## AI chat engine (Gemini)
+
+The chat interface now calls a server-side Vercel Function at `/api/chat`. The provider key is never sent to the browser. The function uses Google's Gemini 3.8 Flash model and keeps recent conversation turns in the request; it does not train on conversations or create permanent memory.
+
+Required Vercel environment variable:
+- `GOOGLE_API_KEY` — a Google Gemini API key stored as a Secret for Production (and Preview/Development if needed). Do not use a `VITE_` prefix and never commit the key.
+
+After adding the Secret, redeploy the project. The chat API requires a signed-in ZARVON session and applies basic per-instance request limits. Provider quotas and pricing depend on the Google account/project and current plan.
+
 ## Run locally
 ```bash
 npm install
