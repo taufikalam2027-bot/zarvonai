@@ -73,9 +73,29 @@ const createActions=[
   ['Train My AI','/lab',Sparkles,'Train a small CSV classifier'],
   ['My Creations','/creations',FolderOpen,'Open your creations library']
 ];
+function calculateLocalExpression(raw){
+  const text=raw.replace(/,/g,'').trim();
+  if(text.length>120||!/[0-9]/.test(text)||!/^[0-9+*/().%\\s^-]+$/.test(text))return null;
+  const tokens=text.match(/\\d+(?:\\.\\d+)?|[()+*/%^\\-]/g)||[];
+  if(tokens.join('')!==text.replace(/\\s/g,''))return null;
+  let pos=0;
+  function primary(){
+    const token=tokens[pos++];
+    if(token==='+'||token==='-'){const v=primary();return token==='-'?-v:v;}
+    if(token==='('){const v=expression();if(tokens[pos++]!==')')throw Error('bracket');return v;}
+    const v=Number(token);if(!Number.isFinite(v))throw Error('number');return v;
+  }
+  function power(){let v=primary();if(tokens[pos]==='^'){pos++;v=Math.pow(v,power());}return v;}
+  function term(){let v=power();while(['*','/','%'].includes(tokens[pos])){const op=tokens[pos++],r=power();if((op==='/'||op==='%')&&r===0)throw Error('zero');v=op==='*'?v*r:op==='/'?v/r:v%r;}return v;}
+  function expression(){let v=term();while(tokens[pos]==='+'||tokens[pos]==='-'){const op=tokens[pos++],r=term();v=op==='+'?v+r:v-r;}return v;}
+  try{const result=expression();if(pos!==tokens.length||!Number.isFinite(result)||Math.abs(result)>1e15)return null;return Number(result.toPrecision(12)).toString();}catch{return null;}
+}
 function makeLocalReply(raw){
   const q=raw.toLowerCase();
   const bangla=/[\u0980-\u09ff]/.test(raw);
+  const mathInput=raw.replace(/^(what is|calculate|solve|কত|হিসাব করো|যোগ করো)\s*/i,'').replace(/[?=]$/,'').trim();
+  const mathResult=calculateLocalExpression(mathInput);
+  if(mathResult!==null)return bangla?'হিসাবের ফল: '+mathResult:'Result: '+mathResult;
   if(/^(hi|hello|hey|assalamu|সালাম|হ্যালো|হাই)/i.test(raw.trim()))return bangla?'হ্যালো! আমি ZARVON AI-এর প্রাথমিক সহকারী। তুমি কী তৈরি করতে চাও বা কোন বিষয়ে আইডিয়া দরকার, বলো।':'Hello! I am the early ZARVON AI assistant. Tell me what you want to create or what you need ideas for.';
   if(/capabilit|কি পার|কী পার|করতে পার|features|tools/.test(q))return 'ZARVON AI-এর বর্তমান টুলগুলো:\n• Image Studio — prompt ও image concept প্রস্তুত (native image generation এখনো নেই)\n• Video Studio — ভিডিওর ধারণা ও পরিকল্পনা (native video generation নেই)\n• 3D Studio — GLB/GLTF upload করে 360° preview\n• Character Studio — character concept প্রস্তুতি\n• Story & Prompts — গল্প ও prompt idea\n• Self Model Lab — CSV থেকে ছোট classification model train\n• My Creations — library workspace (cloud save এখনো নেই)\n\nআমি এখন local starter assistant; পূর্ণাঙ্গ LLM এখনো train/deploy করা হয়নি।';
   if(/image|ছবি|পোস্টার|logo|লোগো/.test(q))return 'ছবির জন্য ৩টি আইডিয়া:\n1. Cinematic realistic scene — natural lighting, detailed textures, professional composition.\n2. Premium editorial poster — strong headline hierarchy, clean typography, balanced negative space.\n3. Concept art — distinctive subject, atmospheric background, cohesive colour palette.\n\nPrompt-এ subject, location, mood, lighting, camera angle ও aspect ratio উল্লেখ করো। চাইলে Image Studio-তে গিয়ে prompt তৈরি করতে পারো।';
@@ -108,14 +128,14 @@ function Chat(){
       if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('The AI returned an empty response. Please try again.');
       setMessages(current=>[...current,{role:'assistant',text:data.reply.trim()}]);
     }catch(error){
-      const message=error.message||'Could not connect to the AI service.';
-      setChatError(message);
-      setMessages(current=>[...current,{role:'assistant',text:'দুঃখিত, এই মুহূর্তে উত্তর তৈরি করা গেল না। '+message}]);
+      const localReply=makeLocalReply(value);
+      setChatError('External AI unavailable — answering with ZARVON local mode.');
+      setMessages(current=>[...current,{role:'assistant',text:'[ZARVON LOCAL MODE — no external AI used]\\n\\n'+localReply+'\\n\\nনোট: এটি ZARVON-এর নিজস্ব নিয়মভিত্তিক সহকারী; বড় ভাষা-মডেলের বিকল্প নয়।'}]);
     }finally{setBusy(false);}
   }
   function newChat(){if(busy)return;setMessages([{role:'assistant',text:'নতুন কথোপকথন শুরু হয়েছে। কী নিয়ে কথা বলতে চাও?'}]);setChatError('');}
   return <div className="chatpage">
-    <div className="chathead"><div className="chatavatar"><Bot size={20}/></div><div><b>ZARVON AI</b><small><span/> AI engine · Server-side connection</small></div><button className="chatnew" onClick={newChat} disabled={busy}>New chat</button></div>
+    <div className="chathead"><div className="chatavatar"><Bot size={20}/></div><div><b>ZARVON AI</b><small><span/> Connected model when configured · local fallback available</small></div><button className="chatnew" onClick={newChat} disabled={busy}>New chat</button></div>
     <div className="chatmessages">{messages.map((m,i)=><div className={'chatrow '+m.role} key={i}><div className="msgavatar">{m.role==='assistant'?<Sparkles size={15}/>:<span>Y</span>}</div><div className="msgbody"><b>{m.role==='assistant'?'ZARVON AI':'You'}</b><p>{m.text}</p></div></div>)}{busy&&<div className="chatrow assistant"><div className="msgavatar"><Sparkles size={15}/></div><div className="msgbody"><b>ZARVON AI</b><p>ভাবছি…</p></div></div>}{messages.length===1&&!busy&&<div className="chatideas"><span>TRY ASKING</span>{['আমাকে ৫টি creative idea দাও','একটি realistic 3D bus-এর prompt বানাও','একটি ১ মিনিটের ভিডিওর storyboard দাও','তুমি কী কী করতে পারো?'].map(x=><button key={x} onClick={()=>send(x)}><Lightbulb size={14}/>{x}</button>)}</div>}</div>
     <div className="chatcomposer"><div className="chatcomposebox"><div className="chatpluswrap"><button className={'chatplus '+(menu?'selected':'')} aria-label="Open create tools" onClick={()=>setMenu(v=>!v)}><Plus size={20}/></button>{menu&&<><button className="menudismiss" aria-label="Close menu" onClick={()=>setMenu(false)}/><div className="createmenu"><b>Create & tools</b>{createActions.map(([label,path,Icon,desc])=><button key={path} onClick={()=>{setMenu(false);navigate(path);}}><span><Icon size={17}/></span><div>{label}<small>{desc}</small></div><ArrowRight size={14}/></button>)}</div></>}</div><textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}} placeholder="Message ZARVON AI..." rows={1} disabled={busy}/><button className="chatsend" onClick={()=>send()} disabled={!input.trim()||busy} aria-label="Send message"><Send size={17}/></button></div><small>{chatError?'Check your AI provider configuration if this keeps happening.':'AI responses are generated by a connected language model. Do not share passwords or private keys in chat.'}</small></div>
   </div>;
