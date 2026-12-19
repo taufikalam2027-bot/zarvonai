@@ -1,10 +1,11 @@
-import { requireAuth, allowRequest } from "../_lib/auth.js";
+import { requireAuth, allowRequest } from "../../lib/server-auth.js";
 
 function getIp(req) {
   return (req.headers["x-forwarded-for"] || "unknown").split(",")[0].trim().slice(0, 80);
 }
 
 export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
