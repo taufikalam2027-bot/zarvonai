@@ -75,9 +75,9 @@ const createActions=[
 ];
 function calculateLocalExpression(raw){
   const text=raw.replace(/,/g,'').trim();
-  if(text.length>120||!/[0-9]/.test(text)||!/^[0-9+*/().%\\s^-]+$/.test(text))return null;
-  const tokens=text.match(/\\d+(?:\\.\\d+)?|[()+*/%^\\-]/g)||[];
-  if(tokens.join('')!==text.replace(/\\s/g,''))return null;
+  if(text.length>120||!/[0-9]/.test(text)||!/^[0-9+*/().%\s^-]+$/.test(text))return null;
+  const tokens=text.match(/\d+(?:\.\d+)?|[()+*/%^\-]/g)||[];
+  if(tokens.join('')!==text.replace(/\s/g,''))return null;
   let pos=0;
   function primary(){
     const token=tokens[pos++];
