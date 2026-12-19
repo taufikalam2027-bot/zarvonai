@@ -30,4 +30,4 @@
 .menudismiss{position:fixed;inset:0;z-index:19;background:transparent;border:0;cursor:default}
 @media(max-width:720px){.chatpage{min-height:calc(100vh - 100px)}.chatmessages{padding:18px 0 130px}.msgbody p{font-size:11px}.chatideas{margin-left:0}.chatideas button{font-size:8px}.createmenu{width:min(255px,calc(100vw - 55px))}.chatcomposer{padding-bottom:5px}}
 
-.googlelogin{justify-content:center;gap:12px}.googlemark{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:#4285f4;font-weight:800;font-size:15px}
+.admin-toggle{display:block;margin:14px auto 0;border:0;background:transparent;color:#aab2c4;cursor:pointer;font:inherit;font-size:13px}.admin-toggle:hover{color:#fff}
