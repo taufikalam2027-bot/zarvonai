@@ -23,8 +23,8 @@ export default async function handler(req, res) {
   }
 
   const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
-  if (!prompt || prompt.length > 2000) {
-    return res.status(400).json({ error: "Enter a prompt between 1 and 2000 characters." });
+  if (!prompt || prompt.length > 1024) {
+    return res.status(400).json({ error: "Enter a prompt between 1 and 1024 characters." });
   }
 
   try {
@@ -37,6 +37,9 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         prompt,
         model: "v3.1-20260211",
+        texture: true,
+        pbr: true,
+        texture_quality: "detailed",
         geometry_quality: "detailed"
       })
     });
