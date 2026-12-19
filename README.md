@@ -26,3 +26,10 @@ The studio UI and local 3D file preview are implemented. Actual image, text-to-3
 
 ## Vercel
 Import this repository into Vercel. Framework: Vite. Build command: `npm run build`. Output directory: `dist`.
+
+## Tripo text-to-3D backend
+The Vercel serverless endpoints are scaffolded:
+- `POST /api/3d/generate` starts a text-to-3D task.
+- `GET /api/3d/tasks/:taskId` checks task status and returns the generated GLB URL when ready.
+
+To activate them, add `TRIPO_API_KEY` as a server-side Environment Variable in Vercel Project Settings. Do not commit the actual key. Generation availability and usage limits depend on the Tripo account and its current plan/credits.
