@@ -2,14 +2,13 @@
 
 A premium futuristic dark creative workspace built with React and Vite.
 
-## First implementation
-- Responsive dashboard and navigation
+## Current foundation
+- Responsive dashboard and studio navigation
 - Image, 3D, video and fictional character studio interfaces
-- Prompt composer, style and aspect-ratio controls
-- Local story and prompt drafting utility
-- Creations library shell
-- Social publishing setup screen
-- Provider configuration guidance
+- Prompt composer and creative settings
+- Story and prompt drafting utility
+- Creations library and social publishing setup screens
+- Interactive 360-degree GLB/GLTF preview in the 3D Studio (drag to rotate, scroll to zoom)
 
 ## Run locally
 ```bash
@@ -22,8 +21,8 @@ npm run dev
 npm run build
 ```
 
-## Real AI integrations
-This first release is the frontend foundation. Actual image, text-to-3D, image-to-3D and video generation require external providers and secure server-side API routes. Social publishing requires official OAuth, approved app permissions and server-side token storage. Never put secret API keys in frontend code or commit them to GitHub.
+## AI generation status
+The studio UI and local 3D file preview are implemented. Actual image, text-to-3D, image-to-3D and video generation are not connected yet; these require external provider APIs and secure server-side routes. Social publishing requires official OAuth, approved platform permissions and server-side token storage. Never put secret API keys in frontend code or commit them to GitHub.
 
 ## Vercel
 Import this repository into Vercel. Framework: Vite. Build command: `npm run build`. Output directory: `dist`.
