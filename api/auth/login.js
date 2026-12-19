@@ -19,11 +19,11 @@ export default async function handler(req, res) {
 
   const accessCode = process.env.ZARVON_ACCESS_CODE;
   const sessionSecret = process.env.ZARVON_SESSION_SECRET;
-  if (!accessCode || !sessionSecret || sessionSecret.length < 32) {
-    return res.status(503).json({ error: "Access protection is not configured. Set ZARVON_ACCESS_CODE and ZARVON_SESSION_SECRET in Vercel." });
+  if (!accessCode || accessCode.length < 12 || accessCode.length > 128 || !sessionSecret || sessionSecret.length < 32) {
+    return res.status(503).json({ error: "Access protection is not configured. Set a 12–128 character ZARVON_ACCESS_CODE and a ZARVON_SESSION_SECRET of at least 32 characters in Vercel." });
   }
 
-  const submitted = typeof req.body?.accessCode === "string" ? req.body.accessCode : "";
+  const submitted = typeof req.body?.accessCode === "string" && req.body.accessCode.length <= 128 ? req.body.accessCode : "";
   const a = Buffer.from(submitted);
   const b = Buffer.from(accessCode);
   const matches = a.length === b.length && crypto.timingSafeEqual(a, b);
