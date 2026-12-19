@@ -5,7 +5,7 @@ A premium, private creative workspace and the early foundation of an independent
 ## Current working foundation
 - Chat-style ZARVON workspace with a local starter assistant for basic creative ideas, prompt structures and tool guidance.
 - A plus (+) create menu in chat for Image, Video, 3D, Character, Story & Prompt, Self Model Lab and My Creations.
-- Responsive React/Vite dashboard with Google OAuth sign-in for all public members and a separate owner/admin role.
+- Responsive React/Vite dashboard with name-only public sign-in for members and a separate password-protected owner/admin role.
 - Creative workspaces for image, 3D, video, character and story planning.
 - Interactive 360-degree GLB/GLTF viewer for user-uploaded 3D assets.
 - **Self Model Lab:** train a small feed-forward classification network on numeric CSV data.
@@ -48,7 +48,9 @@ A website alone cannot create a foundation model. High-quality generative system
 The frontend deploys on Vercel. Large model training should run on a dedicated GPU worker rather than a Vercel serverless function.
 
 Required server-side Vercel environment variables:
-- `ZARVON_ACCESS_CODE`
-- `ZARVON_SESSION_SECRET`
+- `ZARVON_SESSION_SECRET` — unique random secret of at least 32 characters.
+- `ZARVON_ADMIN_PASSWORD` — private Owner/Admin password of at least 16 characters.
 
-Never commit real secrets or expose them through `VITE_*` frontend variables. The current in-memory throttling is per serverless instance; shared global rate limiting is still needed before public launch. Google sign-in is not active until the OAuth client and Vercel environment variables are configured.
+Public members enter a display name only. Names are not verified, so anyone can impersonate another display name; do not use name-only sessions to protect private user data. Owner/Admin login is separate and requires the private password. Never commit or share that password.
+
+Never commit real secrets or expose them through `VITE_*` frontend variables. The current in-memory throttling is per serverless instance; shared global rate limiting is still needed before public launch. Name-only public access is not identity verification. Admin features require the separately configured password.
