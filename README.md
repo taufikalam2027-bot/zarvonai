@@ -5,7 +5,7 @@ A premium, private creative workspace and the early foundation of an independent
 ## Current working foundation
 - Chat-style ZARVON workspace with a local starter assistant for basic creative ideas, prompt structures and tool guidance.
 - A plus (+) create menu in chat for Image, Video, 3D, Character, Story & Prompt, Self Model Lab and My Creations.
-- Responsive React/Vite dashboard and private workspace sign-in.
+- Responsive React/Vite dashboard with Google OAuth sign-in for all public members and a separate owner/admin role.
 - Creative workspaces for image, 3D, video, character and story planning.
 - Interactive 360-degree GLB/GLTF viewer for user-uploaded 3D assets.
 - **Self Model Lab:** train a small feed-forward classification network on numeric CSV data.
@@ -51,4 +51,4 @@ Required server-side Vercel environment variables:
 - `ZARVON_ACCESS_CODE`
 - `ZARVON_SESSION_SECRET`
 
-Never commit real secrets or expose them through `VITE_*` frontend variables. The current in-memory throttling is per serverless instance; shared global rate limiting is still needed before public launch.
+Never commit real secrets or expose them through `VITE_*` frontend variables. The current in-memory throttling is per serverless instance; shared global rate limiting is still needed before public launch. Google sign-in is not active until the OAuth client and Vercel environment variables are configured.
