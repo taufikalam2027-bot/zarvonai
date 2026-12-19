@@ -1,14 +1,15 @@
 # ZARVON AI
 
-A premium futuristic dark creative workspace built with React and Vite.
+A premium, private creative workspace and the early foundation of an independently developed AI platform.
 
-## Current foundation
-- Responsive dashboard and studio navigation
-- Image, 3D, video and fictional character studio interfaces
-- Story and prompt drafting utility
-- Interactive 360-degree GLB/GLTF preview
-- Private workspace authentication
-- **ZARVON Self Model Lab:** train a small feed-forward neural classifier in the browser from a numeric CSV dataset, run predictions, and export trained weights as JSON.
+## Current working foundation
+- Responsive React/Vite dashboard and private workspace sign-in.
+- Creative workspaces for image, 3D, video, character and story planning.
+- Interactive 360-degree GLB/GLTF viewer for user-uploaded 3D assets.
+- **Self Model Lab:** train a small feed-forward classification network on numeric CSV data.
+- Model training runs in a dedicated browser Web Worker, keeping the interface responsive.
+- A class-balanced holdout split provides a validation estimate separate from training accuracy.
+- Trained model weights can be exported as JSON and are restored from the same browser's local storage.
 
 ## Run locally
 ```bash
@@ -16,35 +17,36 @@ npm install
 npm run dev
 ```
 
-## Build
-```bash
-npm run build
-```
+## Self Model Lab
+Upload a CSV with a header row, numeric feature columns and one categorical target column. Choose the target and train. Each target class needs at least two examples; the current trainer requires at least 20 rows. The model is a small experimental classifier with one hidden layer. Validation accuracy is only an estimate and is not proof that a model will perform well on new real-world data.
 
-## Self Model Lab (first working milestone)
-Open **Self Model Lab** in the dashboard. Upload a CSV with a header row, numeric feature columns, and one categorical target column. Select the target and train. The browser trains a small neural network (one hidden layer) locally; no external AI API or Tripo account is used. You can test predictions and export the trained model JSON. A copy is saved in that browser's local storage.
+## What is not implemented yet
+- Native text generation / conversational language model.
+- Native image generation.
+- Native text-to-3D or image-to-3D generation.
+- Native video generation.
+- Realistic character generation.
+- GPU-backed training jobs, datasets with provenance/versioning, experiment tracking and a model registry.
+- Persistent cloud creations gallery.
+- Official OAuth publishing integrations for YouTube, Facebook or TikTok.
 
-This is a genuine but small classification model. It is not a generative text, image, 3D or video model. Browser training is suitable for small datasets and experiments, not large foundation-model training.
+The studio pages are currently preparation interfaces, not functioning generative engines. The 3D studio can preview uploaded GLB/GLTF files. No Tripo or other third-party generation API is configured.
 
-## Roadmap for native generative models
-1. Dataset ingestion, validation, versioning and consent/provenance checks.
-2. GPU-backed training jobs and durable model artifact storage.
-3. Evaluation, checkpointing, experiment tracking and model registry.
-4. Separate native generative model projects for text, image, 3D and video.
-5. Inference APIs with authentication, quotas and monitoring.
+## Roadmap for independently owned models
+1. Build a consent-aware dataset ingestion, validation and versioning pipeline.
+2. Provision GPU compute and durable model/artifact storage.
+3. Train and evaluate small task-specific models before attempting larger generative systems.
+4. Add checkpointing, experiment tracking, model registry and repeatable evaluation.
+5. Serve models through authenticated inference endpoints with quotas, monitoring and abuse protection.
+6. Develop separate text, image, 3D and video model research tracks.
 
-A website alone cannot train large generative models. Those require GPU compute, substantial curated datasets, storage and a model-serving environment. The current Self Model Lab is the first local training milestone; it does not pretend that 3D/video generation is already implemented.
+A website alone cannot create a foundation model. High-quality generative systems require large curated datasets, substantial GPU compute, careful evaluation, and reliable serving infrastructure. The current classifier is a real first training exercise, not a substitute for those systems.
 
-## Vercel
-The frontend deploys on Vercel. Large model training should run on a separate GPU worker/service rather than a Vercel serverless function.
+## Vercel deployment and security
+The frontend deploys on Vercel. Large model training should run on a dedicated GPU worker rather than a Vercel serverless function.
 
-## Private workspace protection
-- Signed HttpOnly SameSite=Strict session cookie; 6-hour expiry.
-- Private access code and session secret are server-side environment variables.
-- Basic throttling is in-memory per serverless instance; add shared global rate limiting before wider public access.
-
-Required Vercel variables:
+Required server-side Vercel environment variables:
 - `ZARVON_ACCESS_CODE`
 - `ZARVON_SESSION_SECRET`
 
-Never commit secrets to GitHub. No Tripo API key is required or used by the Self Model Lab.
+Never commit real secrets or expose them through `VITE_*` frontend variables. The current in-memory throttling is per serverless instance; shared global rate limiting is still needed before public launch.
