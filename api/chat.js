@@ -3,6 +3,7 @@ import { getSession, allowRequest } from "../lib/server-auth.js";
 const MODEL = "gemini-3.8-flash";
 const MAX_MESSAGES = 14;
 const MAX_CHARS = 4000;
+const MAX_TOTAL_CHARS = 12000;
 const SYSTEM_INSTRUCTION = `IDENTITY
 You are ZARVON AI: an original, capable, approachable digital assistant. You are not a copy of another assistant. Your personality is calm, curious, encouraging, clear, respectful, and naturally conversational.
 
@@ -74,12 +75,17 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: "AI engine is not connected yet. Add GOOGLE_API_KEY as a Secret in Vercel, then redeploy." });
   }
 
+  if (!String(req.headers["content-type"] || "").toLowerCase().includes("application/json")) {
+    return res.status(415).json({ error: "Send chat messages as JSON." });
+  }
+
   const incoming = req.body?.messages;
   if (!Array.isArray(incoming) || incoming.length === 0 || incoming.length > MAX_MESSAGES) {
     return res.status(400).json({ error: "Send between 1 and 14 recent chat messages." });
   }
 
   const contents = [];
+  let totalChars = 0;
   for (const item of incoming) {
     if (!item || !["user", "assistant"].includes(item.role) || typeof item.content !== "string") {
       return res.status(400).json({ error: "Invalid chat message format." });
@@ -87,6 +93,10 @@ export default async function handler(req, res) {
     const value = item.content.trim();
     if (!value || value.length > MAX_CHARS) {
       return res.status(400).json({ error: "Each message must contain 1 to 4,000 characters." });
+    }
+    totalChars += value.length;
+    if (totalChars > MAX_TOTAL_CHARS) {
+      return res.status(400).json({ error: "The recent conversation is too long. Start a new chat or send a shorter message." });
     }
     const role = item.role === "assistant" ? "model" : "user";
     if (contents.length && contents[contents.length - 1].role === role) {
@@ -99,14 +109,14 @@ export default async function handler(req, res) {
   if (!contents.length) return res.status(400).json({ error: "A user message is required." });
 
   try {
-    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent?key=" + encodeURIComponent(apiKey);
+    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent";
     const upstream = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
         contents,
-        generationConfig: { maxOutputTokens: 1800 }
+        generationConfig: { maxOutputTokens: 1200 }
       }),
       signal: AbortSignal.timeout(30000)
     });
