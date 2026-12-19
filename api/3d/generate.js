@@ -1,0 +1,46 @@
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const apiKey = process.env.TRIPO_API_KEY;
+  if (!apiKey) {
+    return res.status(503).json({
+      error: "Tripo is not configured yet. Add TRIPO_API_KEY to the Vercel server environment variables."
+    });
+  }
+
+  const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
+  if (!prompt || prompt.length > 2000) {
+    return res.status(400).json({ error: "Enter a prompt between 1 and 2000 characters." });
+  }
+
+  try {
+    const upstream = await fetch("https://openapi.tripo3d.ai/v3/generation/text-to-model", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        prompt,
+        model: "v3.5-20261108",
+        texture: true,
+        pbr: true,
+        texture_quality: "detailed"
+      })
+    });
+
+    const payload = await upstream.json();
+    if (!upstream.ok || payload.code !== 0 || !payload.data?.task_id) {
+      return res.status(upstream.status || 502).json({
+        error: payload.message || payload.suggestion || "The 3D provider could not start the task."
+      });
+    }
+
+    return res.status(202).json({ task_id: payload.data.task_id, status: "queued" });
+  } catch {
+    return res.status(502).json({ error: "Could not reach the 3D generation provider. Please try again." });
+  }
+}
