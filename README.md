@@ -33,3 +33,16 @@ The Vercel serverless endpoints are scaffolded:
 - `GET /api/3d/tasks/:taskId` checks task status and returns the generated GLB URL when ready.
 
 To activate them, add `TRIPO_API_KEY` as a server-side Environment Variable in Vercel Project Settings. Do not commit the actual key. Generation availability and usage limits depend on the Tripo account and its current plan/credits.
+## Private workspace protection
+- The app shows an access-code sign-in screen.
+- Sessions use a signed, HttpOnly, SameSite=Strict cookie and expire after 6 hours.
+- 3D generation APIs require a valid session.
+- Basic throttling is applied to login and generation requests. The current limiter is in-memory per serverless instance; it is a useful first guard, not a global quota system. Add a shared database/KV rate limiter before opening access to a wider audience.
+
+## Vercel environment variables
+Set these under Project Settings → Environment Variables, then redeploy:
+- `ZARVON_ACCESS_CODE`: a private access code you choose. Do not share it publicly.
+- `ZARVON_SESSION_SECRET`: a unique random secret of at least 32 characters.
+- `TRIPO_API_KEY`: your Tripo API key.
+
+Do not send these secrets in chat or commit them to GitHub. Without the variables, the sign-in and provider endpoints intentionally remain locked.
