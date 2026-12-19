@@ -1,14 +1,25 @@
+import { requireAuth, allowRequest } from "../_lib/auth.js";
+
+function getIp(req) {
+  return (req.headers["x-forwarded-for"] || "unknown").split(",")[0].trim().slice(0, 80);
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
   }
+  if (!requireAuth(req, res)) return;
+
+  const ip = getIp(req);
+  if (!allowRequest("3d-minute:" + ip, 2, 60 * 1000) ||
+      !allowRequest("3d-daily:" + ip, 10, 24 * 60 * 60 * 1000)) {
+    return res.status(429).json({ error: "Generation limit reached for now. Please try again later." });
+  }
 
   const apiKey = process.env.TRIPO_API_KEY;
   if (!apiKey) {
-    return res.status(503).json({
-      error: "Tripo is not configured yet. Add TRIPO_API_KEY to the Vercel server environment variables."
-    });
+    return res.status(503).json({ error: "Tripo is not configured. Add TRIPO_API_KEY in Vercel." });
   }
 
   const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
@@ -25,20 +36,16 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         prompt,
-        model: "v3.5-20261108",
-        texture: true,
-        pbr: true,
-        texture_quality: "detailed"
+        model: "v3.1-20260211",
+        geometry_quality: "detailed"
       })
     });
-
     const payload = await upstream.json();
     if (!upstream.ok || payload.code !== 0 || !payload.data?.task_id) {
       return res.status(upstream.status || 502).json({
         error: payload.message || payload.suggestion || "The 3D provider could not start the task."
       });
     }
-
     return res.status(202).json({ task_id: payload.data.task_id, status: "queued" });
   } catch {
     return res.status(502).json({ error: "Could not reach the 3D generation provider. Please try again." });
