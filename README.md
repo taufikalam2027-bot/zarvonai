@@ -3,7 +3,9 @@
 A premium, private creative workspace and the early foundation of an independently developed AI platform.
 
 ## Current working foundation
-- Chat-style ZARVON workspace with a local starter assistant for basic creative ideas, prompt structures and tool guidance.
+- Chat-style ZARVON workspace with a local starter assistant for basic creative ideas, prompt structures, tool guidance and safe arithmetic calculations.
+- If the hosted chat connection is unavailable, the app falls back to its own transparent local rules-based assistant; it does not pretend this is a trained language model.
+- The local calculator parses arithmetic expressions without `eval` or executing user-supplied code.
 - A plus (+) create menu in chat for Image, Video, 3D, Character, Story & Prompt, Self Model Lab and My Creations.
 - Responsive React/Vite dashboard with name-only public sign-in for members and a separate password-protected owner/admin role.
 - Creative workspaces for image, 3D, video, character and story planning.
@@ -32,7 +34,7 @@ npm run dev
 Upload a CSV with a header row, numeric feature columns and one categorical target column. Choose the target and train. Each target class needs at least two examples; the current trainer requires at least 20 rows. The model is a small experimental classifier with one hidden layer. Validation accuracy is only an estimate and is not proof that a model will perform well on new real-world data.
 
 ## What is not implemented yet
-- Native text generation / conversational language model.
+- Native text generation / conversational language model (the local fallback is rules-based, not a foundation model).
 - Native image generation.
 - Native text-to-3D or image-to-3D generation.
 - Native video generation.
