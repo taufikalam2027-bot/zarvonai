@@ -22,14 +22,14 @@ npm run build
 ```
 
 ## AI generation status
-The studio UI and local 3D file preview are implemented. Actual image, text-to-3D, image-to-3D and video generation are not connected yet; these require external provider APIs and secure server-side routes. Social publishing requires official OAuth, approved platform permissions and server-side token storage. Never put secret API keys in frontend code or commit them to GitHub.
+The studio UI and local 3D file preview are implemented. A secure Tripo text-to-3D server integration is in place and becomes active after the Tripo API key is configured. Image generation, image-to-3D and video generation are not connected yet; these require additional provider integrations. Social publishing requires official OAuth, approved platform permissions and server-side token storage. Never put secret API keys in frontend code or commit them to GitHub.
 
 ## Vercel
 Import this repository into Vercel. Framework: Vite. Build command: `npm run build`. Output directory: `dist`.
 
 ## Tripo text-to-3D backend
-The Vercel serverless endpoints are scaffolded:
-- `POST /api/3d/generate` starts a text-to-3D task.
+The Vercel serverless endpoints are implemented:
+- `POST /api/3d/generate` starts a text-to-3D task (H-series model, detailed geometry and PBR textures).
 - `GET /api/3d/tasks/:taskId` checks task status and returns the generated GLB URL when ready.
 
 To activate them, add `TRIPO_API_KEY` as a server-side Environment Variable in Vercel Project Settings. Do not commit the actual key. Generation availability and usage limits depend on the Tripo account and its current plan/credits.
@@ -45,4 +45,4 @@ Set these under Project Settings → Environment Variables, then redeploy:
 - `ZARVON_SESSION_SECRET`: a unique random secret of at least 32 characters.
 - `TRIPO_API_KEY`: your Tripo API key.
 
-Do not send these secrets in chat or commit them to GitHub. Without the variables, the sign-in and provider endpoints intentionally remain locked.
+Do not send these secrets in chat or commit them to GitHub. Without the variables, the sign-in and provider endpoints intentionally remain locked. The basic rate limiter is per serverless instance, so it is not a substitute for a shared global quota store.
