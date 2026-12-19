@@ -88,14 +88,36 @@ function makeLocalReply(raw){
 }
 function Chat(){
   const navigate=useNavigate();
-  const [messages,setMessages]=useState([{role:'assistant',text:'হ্যালো! আমি ZARVON AI। তোমার আইডিয়া বলো—আমি concept, creative direction ও prompt সাজাতে সাহায্য করব। নিচের + বাটন থেকে যেকোনো tool খুলতে পারো।\n\nআমি এখন প্রাথমিক local assistant; পূর্ণাঙ্গ language model এখনো তৈরি হয়নি।'}]);
+  const [messages,setMessages]=useState([{role:'assistant',text:'হ্যালো! আমি ZARVON AI। এখন থেকে আমি একটি সংযুক্ত language model ব্যবহার করে তোমার প্রশ্নের উত্তর দেওয়ার চেষ্টা করব। বাংলা বা English—যেভাবে স্বচ্ছন্দ, সেভাবেই লিখো।'}]);
   const [input,setInput]=useState('');
   const [menu,setMenu]=useState(false);
-  function send(text=input){const value=text.trim();if(!value)return;setMessages(m=>[...m,{role:'user',text:value},{role:'assistant',text:makeLocalReply(value)}]);setInput('');}
+  const [busy,setBusy]=useState(false);
+  const [chatError,setChatError]=useState('');
+  async function send(text=input){
+    const value=text.trim();
+    if(!value||busy)return;
+    const next=[...messages,{role:'user',text:value}];
+    setMessages(next);
+    setInput('');
+    setChatError('');
+    setBusy(true);
+    try{
+      const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({messages:next.slice(-14).map(({role,text})=>({role,content:text}))})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||'AI service is temporarily unavailable. Please try again.');
+      if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('The AI returned an empty response. Please try again.');
+      setMessages(current=>[...current,{role:'assistant',text:data.reply.trim()}]);
+    }catch(error){
+      const message=error.message||'Could not connect to the AI service.';
+      setChatError(message);
+      setMessages(current=>[...current,{role:'assistant',text:'দুঃখিত, এই মুহূর্তে উত্তর তৈরি করা গেল না। '+message}]);
+    }finally{setBusy(false);}
+  }
+  function newChat(){if(busy)return;setMessages([{role:'assistant',text:'নতুন কথোপকথন শুরু হয়েছে। কী নিয়ে কথা বলতে চাও?'}]);setChatError('');}
   return <div className="chatpage">
-    <div className="chathead"><div className="chatavatar"><Bot size={20}/></div><div><b>ZARVON AI</b><small><span/> Starter assistant · Local mode</small></div><button className="chatnew" onClick={()=>setMessages([{role:'assistant',text:'নতুন কথোপকথন শুরু হয়েছে। কী তৈরি করতে চাও?'}])}>New chat</button></div>
-    <div className="chatmessages">{messages.map((m,i)=><div className={'chatrow '+m.role} key={i}><div className="msgavatar">{m.role==='assistant'?<Sparkles size={15}/>:<span>Y</span>}</div><div className="msgbody"><b>{m.role==='assistant'?'ZARVON AI':'You'}</b><p>{m.text}</p></div></div>)}{messages.length===1&&<div className="chatideas"><span>TRY ASKING</span>{['আমাকে ৫টি creative idea দাও','একটি realistic 3D bus-এর prompt বানাও','একটি ১ মিনিটের ভিডিওর storyboard দাও','তুমি কী কী করতে পারো?'].map(x=><button key={x} onClick={()=>send(x)}><Lightbulb size={14}/>{x}</button>)}</div>}</div>
-    <div className="chatcomposer"><div className="chatcomposebox"><div className="chatpluswrap"><button className={'chatplus '+(menu?'selected':'')} aria-label="Open create tools" onClick={()=>setMenu(v=>!v)}><Plus size={20}/></button>{menu&&<><button className="menudismiss" aria-label="Close menu" onClick={()=>setMenu(false)}/><div className="createmenu"><b>Create & tools</b>{createActions.map(([label,path,Icon,desc])=><button key={path} onClick={()=>{setMenu(false);navigate(path);}}><span><Icon size={17}/></span><div>{label}<small>{desc}</small></div><ArrowRight size={14}/></button>)}</div></>}</div><textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}} placeholder="Message ZARVON AI..." rows={1}/><button className="chatsend" onClick={()=>send()} disabled={!input.trim()} aria-label="Send message"><Send size={17}/></button></div><small>Starter assistant can suggest ideas and prompts. Generative engines are still in development.</small></div>
+    <div className="chathead"><div className="chatavatar"><Bot size={20}/></div><div><b>ZARVON AI</b><small><span/> AI engine · Connected mode</small></div><button className="chatnew" onClick={newChat} disabled={busy}>New chat</button></div>
+    <div className="chatmessages">{messages.map((m,i)=><div className={'chatrow '+m.role} key={i}><div className="msgavatar">{m.role==='assistant'?<Sparkles size={15}/>:<span>Y</span>}</div><div className="msgbody"><b>{m.role==='assistant'?'ZARVON AI':'You'}</b><p>{m.text}</p></div></div>)}{busy&&<div className="chatrow assistant"><div className="msgavatar"><Sparkles size={15}/></div><div className="msgbody"><b>ZARVON AI</b><p>ভাবছি…</p></div></div>}{messages.length===1&&!busy&&<div className="chatideas"><span>TRY ASKING</span>{['আমাকে ৫টি creative idea দাও','একটি realistic 3D bus-এর prompt বানাও','একটি ১ মিনিটের ভিডিওর storyboard দাও','তুমি কী কী করতে পারো?'].map(x=><button key={x} onClick={()=>send(x)}><Lightbulb size={14}/>{x}</button>)}</div>}</div>
+    <div className="chatcomposer"><div className="chatcomposebox"><div className="chatpluswrap"><button className={'chatplus '+(menu?'selected':'')} aria-label="Open create tools" onClick={()=>setMenu(v=>!v)}><Plus size={20}/></button>{menu&&<><button className="menudismiss" aria-label="Close menu" onClick={()=>setMenu(false)}/><div className="createmenu"><b>Create & tools</b>{createActions.map(([label,path,Icon,desc])=><button key={path} onClick={()=>{setMenu(false);navigate(path);}}><span><Icon size={17}/></span><div>{label}<small>{desc}</small></div><ArrowRight size={14}/></button>)}</div></>}</div><textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}} placeholder="Message ZARVON AI..." rows={1} disabled={busy}/><button className="chatsend" onClick={()=>send()} disabled={!input.trim()||busy} aria-label="Send message"><Send size={17}/></button></div><small>{chatError?'Check your AI provider configuration if this keeps happening.':'AI responses are generated by a connected language model. Do not share passwords or private keys in chat.'}</small></div>
   </div>;
 }
 function AuthGate(){
