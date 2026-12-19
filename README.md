@@ -3,6 +3,8 @@
 A premium, private creative workspace and the early foundation of an independently developed AI platform.
 
 ## Current working foundation
+- Chat-style ZARVON workspace with a local starter assistant for basic creative ideas, prompt structures and tool guidance.
+- A plus (+) create menu in chat for Image, Video, 3D, Character, Story & Prompt, Self Model Lab and My Creations.
 - Responsive React/Vite dashboard and private workspace sign-in.
 - Creative workspaces for image, 3D, video, character and story planning.
 - Interactive 360-degree GLB/GLTF viewer for user-uploaded 3D assets.
