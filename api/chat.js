@@ -84,7 +84,7 @@ export default async function handler(req, res) {
   const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
   if (!accessToken || !supabaseUrl || !supabaseKey) return res.status(401).json({ error: "Please sign in to use ZARVON AI." });
   try {
-    const authResponse = await fetch(supabaseUrl.replace(/\\/$/, "") + "/auth/v1/user", { headers: { apikey: supabaseKey, Authorization: "Bearer " + accessToken } });
+    const authResponse = await fetch(supabaseUrl.replace(/\/$/, "") + "/auth/v1/user", { headers: { apikey: supabaseKey, Authorization: "Bearer " + accessToken } });
     if (!authResponse.ok) return res.status(401).json({ error: "Your session expired. Please sign in again." });
   } catch {
     return res.status(503).json({ error: "Could not verify your account right now. Please try again." });
