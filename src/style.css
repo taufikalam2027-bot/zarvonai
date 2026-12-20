@@ -91,3 +91,7 @@ footer{border-top-color:#e6e8f0;color:#8b91a1}
 .taskstatus{border-color:#e3dff0;background:#f7f5ff;color:#684fc0}.taskstatus button{border-color:#d8cff0;background:#f0edff;color:#684fc0}
 .modelviewer{background:radial-gradient(ellipse at center,#f0edfa,#fafbfe 75%);--poster-color:transparent}.canvas:has(.modelviewer){background:#fafbfe}
 @media(max-width:720px){.mobileoverlay{background:#27304a55}.sidebar{box-shadow:8px 0 30px #25304a20}}
+
+/* Supabase account access */
+.authcard input{font-size:12px}.authcard .primary{min-height:42px}.logout{white-space:nowrap}
+@media(max-width:720px){header{gap:6px}header small{display:none}.logout{margin-left:4px}}
