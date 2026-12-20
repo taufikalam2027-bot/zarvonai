@@ -73,6 +73,41 @@ const createActions=[
   ['Train My AI','/lab',Sparkles,'Train a small CSV classifier'],
   ['My Creations','/creations',FolderOpen,'Open your creations library']
 ];
+function runBuiltInUtility(raw){
+  const q=raw.trim();
+  const lower=q.toLowerCase();
+  const mathInput=q.replace(/^(calculate|what is|solve|হিসাব করো|কত)\\s*/i,'').replace(/[?=]$/,'').trim();
+  if(/^(calculate|what is|solve|হিসাব করো|কত)\\s*/i.test(q)){
+    const result=calculateLocalExpression(mathInput);
+    if(result!==null)return /[\\u0980-\\u09ff]/.test(q)?'হিসাবের ফল: '+result:'Result: '+result;
+  }
+  if(/^(word count|শব্দ গণনা)[:：]\\s*/i.test(q)){
+    const content=q.replace(/^(word count|শব্দ গণনা)[:：]\\s*/i,'').trim();
+    const words=content?content.split(/\\s+/).length:0;
+    const chars=[...content].length;
+    return 'শব্দ: '+words+' · অক্ষর: '+chars+' · লাইন: '+(content?content.split(/\\n/).length:0);
+  }
+  const convert=q.match(/^(convert|রূপান্তর)\\s+(-?\\d+(?:\\.\\d+)?)\\s*(km|kilometers?|কিমি|m|meters?|মিটার|cm|centimeters?|সেমি|kg|kilograms?|কেজি|g|grams?|গ্রাম|c|°c|fahrenheit|f|°f)\\s+(?:to|into|থেকে)\\s*(km|kilometers?|কিমি|m|meters?|মিটার|cm|centimeters?|সেমি|kg|kilograms?|কেজি|g|grams?|গ্রাম|c|°c|fahrenheit|f|°f)$/i.exec(q);
+  if(convert){
+    const n=Number(convert[2]),a=convert[3].toLowerCase(),b=convert[4].toLowerCase();
+    const group=u=>/^(km|kilometer|kilometers|কিমি)$/.test(u)?'distance-km':/^(m|meter|meters|মিটার)$/.test(u)?'distance-m':/^(cm|centimeter|centimeters|সেমি)$/.test(u)?'distance-cm':/^(kg|kilogram|kilograms|কেজি)$/.test(u)?'mass-kg':/^(g|gram|grams|গ্রাম)$/.test(u)?'mass-g':/^(c|°c)$/.test(u)?'temp-c':'temp-f';
+    const ga=group(a),gb=group(b);
+    let value;
+    if(ga===gb)value=n;
+    else if(ga.startsWith('distance')&&gb.startsWith('distance')){
+      const meters=n*(ga==='distance-km'?1000:ga==='distance-cm'?0.01:1);
+      value=meters/(gb==='distance-km'?1000:gb==='distance-cm'?0.01:1);
+    }else if(ga.startsWith('mass')&&gb.startsWith('mass')){
+      const grams=n*(ga==='mass-kg'?1000:1);
+      value=grams/(gb==='mass-kg'?1000:1);
+    }else if(ga==='temp-c'&&gb==='temp-f')value=n*9/5+32;
+    else if(ga==='temp-f'&&gb==='temp-c')value=(n-32)*5/9;
+    else return 'এই দুই এককের মধ্যে রূপান্তর সমর্থিত নয়।';
+    return 'রূপান্তরের ফল: '+Number(value.toFixed(6))+' '+b;
+  }
+  return null;
+}
+
 function calculateLocalExpression(raw){
   const text=raw.replace(/,/g,'').trim();
   if(text.length>120||!/[0-9]/.test(text)||!/^[0-9+*/().%\s^-]+$/.test(text))return null;
@@ -121,6 +156,12 @@ function Chat(){
     setInput('');
     setChatError('');
     setBusy(true);
+    const utilityReply=runBuiltInUtility(value);
+    if(utilityReply){
+      setMessages(current=>[...current,{role:'assistant',text:utilityReply}]);
+      setBusy(false);
+      return;
+    }
     try{
       const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({messages:next.slice(-14).map(({role,text})=>({role,content:text}))})});
       const data=await response.json().catch(()=>({}));
@@ -135,9 +176,9 @@ function Chat(){
   }
   function newChat(){if(busy)return;setMessages([{role:'assistant',text:'নতুন কথোপকথন শুরু হয়েছে। কী নিয়ে কথা বলতে চাও?'}]);setChatError('');}
   return <div className="chatpage">
-    <div className="chathead"><div className="chatavatar"><Bot size={20}/></div><div><b>ZARVON AI</b><small><span/> Connected model when configured · local fallback available</small></div><button className="chatnew" onClick={newChat} disabled={busy}>New chat</button></div>
+    <div className="chathead"><div className="chatavatar"><Bot size={20}/></div><div><b>ZARVON AI</b><small><span/> ZARVON assistant · creative & productivity tools</small></div><button className="chatnew" onClick={newChat} disabled={busy}>New chat</button></div>
     <div className="chatmessages">{messages.map((m,i)=><div className={'chatrow '+m.role} key={i}><div className="msgavatar">{m.role==='assistant'?<Sparkles size={15}/>:<span>Y</span>}</div><div className="msgbody"><b>{m.role==='assistant'?'ZARVON AI':'You'}</b><p>{m.text}</p></div></div>)}{busy&&<div className="chatrow assistant"><div className="msgavatar"><Sparkles size={15}/></div><div className="msgbody"><b>ZARVON AI</b><p>ভাবছি…</p></div></div>}{messages.length===1&&!busy&&<div className="chatideas"><span>TRY ASKING</span>{['আমাকে ৫টি creative idea দাও','একটি realistic 3D bus-এর prompt বানাও','একটি ১ মিনিটের ভিডিওর storyboard দাও','তুমি কী কী করতে পারো?'].map(x=><button key={x} onClick={()=>send(x)}><Lightbulb size={14}/>{x}</button>)}</div>}</div>
-    <div className="chatcomposer"><div className="chatcomposebox"><div className="chatpluswrap"><button className={'chatplus '+(menu?'selected':'')} aria-label="Open create tools" onClick={()=>setMenu(v=>!v)}><Plus size={20}/></button>{menu&&<><button className="menudismiss" aria-label="Close menu" onClick={()=>setMenu(false)}/><div className="createmenu"><b>Create & tools</b>{createActions.map(([label,path,Icon,desc])=><button key={path} onClick={()=>{setMenu(false);navigate(path);}}><span><Icon size={17}/></span><div>{label}<small>{desc}</small></div><ArrowRight size={14}/></button>)}</div></>}</div><textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}} placeholder="Message ZARVON AI..." rows={1} disabled={busy}/><button className="chatsend" onClick={()=>send()} disabled={!input.trim()||busy} aria-label="Send message"><Send size={17}/></button></div><small>{chatError?'Check your AI provider configuration if this keeps happening.':'AI responses are generated by a connected language model. Do not share passwords or private keys in chat.'}</small></div>
+    <div className="chatcomposer"><div className="chatcomposebox"><div className="chatpluswrap"><button className={'chatplus '+(menu?'selected':'')} aria-label="Open create tools" onClick={()=>setMenu(v=>!v)}><Plus size={20}/></button>{menu&&<><button className="menudismiss" aria-label="Close menu" onClick={()=>setMenu(false)}/><div className="createmenu"><b>Create & tools</b>{createActions.map(([label,path,Icon,desc])=><button key={path} onClick={()=>{setMenu(false);navigate(path);}}><span><Icon size={17}/></span><div>{label}<small>{desc}</small></div><ArrowRight size={14}/></button>)}</div></>}</div><textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}} placeholder="Message ZARVON AI..." rows={1} disabled={busy}/><button className="chatsend" onClick={()=>send()} disabled={!input.trim()||busy} aria-label="Send message"><Send size={17}/></button></div><small>{chatError?'Check your AI provider configuration if this keeps happening.':'ZARVON uses its configured AI service for conversational replies. Built-in utilities can work locally. Never share passwords or private keys.'}</small></div>
   </div>;
 }
 function AuthGate(){
