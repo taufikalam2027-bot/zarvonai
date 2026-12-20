@@ -1,4 +1,4 @@
-import { getSession, allowRequest } from "../lib/server-auth.js";
+import { allowRequest } from "../lib/server-auth.js";
 
 const MODEL = "gemini-3.8-flash";
 const GROQ_MODEL = "openai/gpt-oss-20b";
@@ -62,7 +62,7 @@ Before sending, check: Did I answer the actual question? Is the tone natural? Ar
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
-  res.setHeader("Vary", "Cookie");
+  res.setHeader("Vary", "Authorization");
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed." });
@@ -78,8 +78,17 @@ export default async function handler(req, res) {
     }
   }
 
-  const user = getSession(req);
-  if (!user) return res.status(401).json({ error: "Please sign in to use ZARVON AI." });
+  const authHeader = String(req.headers.authorization || "");
+  const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+  const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+  const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
+  if (!accessToken || !supabaseUrl || !supabaseKey) return res.status(401).json({ error: "Please sign in to use ZARVON AI." });
+  try {
+    const authResponse = await fetch(supabaseUrl.replace(/\\/$/, "") + "/auth/v1/user", { headers: { apikey: supabaseKey, Authorization: "Bearer " + accessToken } });
+    if (!authResponse.ok) return res.status(401).json({ error: "Your session expired. Please sign in again." });
+  } catch {
+    return res.status(503).json({ error: "Could not verify your account right now. Please try again." });
+  }
 
   const ip = String(req.headers["x-forwarded-for"] || "unknown").split(",")[0].trim();
   if (!allowRequest("ai-chat:" + ip, 15, 60 * 1000)) {
