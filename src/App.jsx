@@ -87,7 +87,7 @@ function runBuiltInUtility(raw){
     const chars=[...content].length;
     return 'শব্দ: '+words+' · অক্ষর: '+chars+' · লাইন: '+(content?content.split(/\\n/).length:0);
   }
-  const convert=/^(convert|রূপান্তর\\s+(-?\\d+(?:\\.\\d+)?)\\s*(km|kilometers?|কিমি|m|meters?|মিটার|cm|centimeters?|সেমি|kg|kilograms?|কেজি|g|grams?|গ্রাম|c|°c|fahrenheit|f|°f)\\s+(?:to|into|থেকে)\\s*(km|kilometers?|কিমি|m|meters?|মিটার|cm|centimeters?|সেমি|kg|kilograms?|কেজি|g|grams?|গ্রাম|c|°c|fahrenheit|f|°f)$/i.exec(q);
+  const convert=q.match(/^(convert|রূপান্তর)\s+(-?\d+(?:\.\d+)?)\s*(km|kilometers?|কিমি|m|meters?|মিটার|cm|centimeters?|সেমি|kg|kilograms?|কেজি|g|grams?|গ্রাম|c|°c|fahrenheit|f|°f)\s+(?:to|into|থেকে)\s*(km|kilometers?|কিমি|m|meters?|মিটার|cm|centimeters?|সেমি|kg|kilograms?|কেজি|g|grams?|গ্রাম|c|°c|fahrenheit|f|°f)$/i);
   if(convert){
     const n=Number(convert[2]),a=convert[3].toLowerCase(),b=convert[4].toLowerCase();
     const group=u=>/^(km|kilometer|kilometers|কিমি)$/.test(u)?'distance-km':/^(m|meter|meters|মিটার)$/.test(u)?'distance-m':/^(cm|centimeter|centimeters|সেমি)$/.test(u)?'distance-cm':/^(kg|kilogram|kilograms|কেজি)$/.test(u)?'mass-kg':/^(g|gram|grams|গ্রাম)$/.test(u)?'mass-g':/^(c|°c)$/.test(u)?'temp-c':'temp-f';
