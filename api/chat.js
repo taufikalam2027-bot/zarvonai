@@ -1,6 +1,7 @@
 import { getSession, allowRequest } from "../lib/server-auth.js";
 
 const MODEL = "gemini-3.8-flash";
+const GROQ_MODEL = "openai/gpt-oss-20b";
 const MAX_MESSAGES = 14;
 const MAX_CHARS = 4000;
 const MAX_TOTAL_CHARS = 12000;
@@ -86,8 +87,9 @@ export default async function handler(req, res) {
   }
 
   const apiKey = process.env.GOOGLE_API_KEY;
-  if (!apiKey) {
-    return res.status(503).json({ error: "AI engine is not connected yet. Add GOOGLE_API_KEY as a Secret in Vercel, then redeploy." });
+  const groqApiKey = process.env.GROQ_API_KEY;
+  if (!apiKey && !groqApiKey) {
+    return res.status(503).json({ error: "AI engine is not connected yet. Add GOOGLE_API_KEY or GROQ_API_KEY as a Secret in Vercel, then redeploy." });
   }
 
   if (!String(req.headers["content-type"] || "").toLowerCase().includes("application/json")) {
@@ -123,34 +125,69 @@ export default async function handler(req, res) {
   while (contents.length && contents[0].role !== "user") contents.shift();
   if (!contents.length) return res.status(400).json({ error: "A user message is required." });
 
-  try {
-    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent";
-    const upstream = await fetch(endpoint, {
+  const groqReply = async () => {
+    if (!groqApiKey) return null;
+    const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + groqApiKey },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-        contents,
-        generationConfig: { maxOutputTokens: 1200 }
+        model: GROQ_MODEL,
+        messages: [
+          { role: "system", content: SYSTEM_INSTRUCTION },
+          ...contents.map(item => ({
+            role: item.role === "model" ? "assistant" : "user",
+            content: item.parts.map(part => part.text || "").join("")
+          }))
+        ],
+        max_tokens: 1200,
+        temperature: 0.7
       }),
       signal: AbortSignal.timeout(30000)
     });
     const result = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      const status = upstream.status;
-      if (status === 401 || status === 403) {
-        return res.status(502).json({ error: "The AI provider rejected the API key or its permissions. Check the Google AI key configuration in Vercel." });
-      }
-      if (status === 429) return res.status(503).json({ error: "The AI provider is busy or its current usage limit has been reached. Please try again later." });
-      return res.status(502).json({ error: "The AI provider could not complete this request. Please try again shortly." });
+      if (upstream.status === 401 || upstream.status === 403) throw new Error("Groq API key was rejected. Check GROQ_API_KEY in Vercel.");
+      if (upstream.status === 429) throw new Error("Groq free usage limit has been reached. Please try again later.");
+      throw new Error("Groq could not complete this request.");
     }
-    const reply = result.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
-    if (!reply) return res.status(502).json({ error: "The AI provider returned no text. Please try again." });
-    return res.status(200).json({ reply });
+    return result.choices?.[0]?.message?.content?.trim() || null;
+  };
+
+  try {
+    if (apiKey) {
+      try {
+        const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent";
+        const upstream = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+            contents,
+            generationConfig: { maxOutputTokens: 1200 }
+          }),
+          signal: AbortSignal.timeout(30000)
+        });
+        const result = await upstream.json().catch(() => ({}));
+        if (upstream.ok) {
+          const reply = result.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
+          if (reply) return res.status(200).json({ reply });
+        } else if ((upstream.status === 401 || upstream.status === 403) && !groqApiKey) {
+          return res.status(502).json({ error: "The Gemini API key was rejected. Check GOOGLE_API_KEY in Vercel." });
+        }
+      } catch (error) {
+        if (!groqApiKey) throw error;
+      }
+    }
+
+    if (groqApiKey) {
+      const reply = await groqReply();
+      if (reply) return res.status(200).json({ reply });
+    }
+    return res.status(503).json({ error: "Both AI services are unavailable or returned no response. Please try again shortly." });
   } catch (error) {
     const timeout = error?.name === "TimeoutError" || error?.name === "AbortError";
     return res.status(timeout ? 504 : 502).json({
-      error: timeout ? "The AI response took too long. Please try again." : "Could not reach the AI provider. Please try again."
+      error: error?.message || (timeout ? "The AI response took too long. Please try again." : "Could not reach the AI provider. Please try again.")
     });
   }
 }
