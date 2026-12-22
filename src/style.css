@@ -95,3 +95,24 @@ footer{border-top-color:#e6e8f0;color:#8b91a1}
 /* Supabase account access */
 .authcard input{font-size:12px}.authcard .primary{min-height:42px}.logout{white-space:nowrap}
 @media(max-width:720px){header{gap:6px}header small{display:none}.logout{margin-left:4px}}
+
+
+/* Chat readability and message alignment */
+.chatrow.user{flex-direction:row-reverse;justify-content:flex-start}
+.chatrow.user .msgbody{flex:0 1 78%;text-align:right}
+.chatrow.user .msgbody p{text-align:right}
+.chatrow.assistant .msgbody{flex:1;text-align:left}
+.msgbody>b{font-size:13px}
+.msgbody p{font-size:16px;line-height:1.8;color:#34394d}
+.chathead b{font-size:16px}
+.chathead small{font-size:11px}
+.chatcomposebox textarea{font-size:15px;line-height:1.65}
+.chatcomposer>small{font-size:10px}
+.chatideas>span{font-size:10px}
+.chatideas button{font-size:11px}
+@media(max-width:720px){
+  .msgbody p{font-size:15px;line-height:1.75}
+  .msgbody>b{font-size:12px}
+  .chatcomposebox textarea{font-size:15px}
+  .chatideas button{font-size:10px}
+}
